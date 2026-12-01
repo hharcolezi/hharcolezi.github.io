@@ -2,8 +2,15 @@ name: Monthly website publication
 
 on:
   schedule:
-    # 1st day of every month, 13:17 UTC (09:17 EDT / 08:17 EST).
+    # Publish on the 1st. Retry on the 2nd in case GitHub drops the first
+    # scheduled event or a temporary upstream outage blocks the build.
+    # Both runs use the same full validation and artifact-only deploy path.
     - cron: '17 13 1 * *'
+    - cron: '43 15 2 * *'
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/monthly-website.yml'
   workflow_dispatch:
     inputs:
       publish:
@@ -103,7 +110,7 @@ jobs:
     needs: build
     if: >-
       github.ref == 'refs/heads/master' &&
-      (github.event_name == 'schedule' ||
+      (github.event_name == 'schedule' || github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
