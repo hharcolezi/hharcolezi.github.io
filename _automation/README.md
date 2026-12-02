@@ -22,7 +22,7 @@ The workflow publishes at the beginning of every month, with independent fallbac
 
 All three runs rebuild, validate, and publish, even if an earlier run succeeded. Publication follows the successful build and tests; GitHub schedules are best-effort, not exact-time delivery guarantees.
 
-Changes to the publication workflow or `sitemap.xml` on `master` also trigger a validated deployment, so merged workflow and sitemap fixes take effect immediately. Other source changes wait for the next monthly build unless the owner manually runs the workflow. Pull requests run the build and checks but can never deploy. A manual run with `publish` unchecked is a dry run.
+Changes to the publication workflow, `sitemap.xml`, or `files/HHA_CV.pdf` on `master` also trigger a validated deployment. This publishes workflow/sitemap fixes and the CV automation's new English PDF immediately after checks pass. Other source changes wait for the next monthly build unless the owner manually runs the workflow. Pull requests run the build and checks but can never deploy. A manual run with `publish` unchecked is a dry run.
 
 GitHub can disable scheduled workflows in a public repository after 60 days without repository activity. Spreadsheet edits are not repository activity. If disabled, re-enable this workflow from Actions. This workflow does not create artificial keep-alive commits.
 
