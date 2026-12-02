@@ -30,7 +30,7 @@ SPECS = {
     "news": ("1326369063", {"date", "description"}),
     "publications": ("1565301812", {"category", "year", "authors", "title", "not_on_website", "featured_home"}),
     "projects": ("1323298866", {"title", "period", "in_website"}),
-    "students": ("1794000060", {"level", "name", "completed", "project_title"}),
+    "students": ("1794000060", {"level", "name", "completed", "period", "project_title"}),
     "teaching": ("1100989932", {"course", "year", "institution"}),
     "software": ("1684913614", {"category", "name", "in_website", "sort_order"}),
 }
@@ -489,19 +489,39 @@ def student_group(level: str) -> tuple[int, str]:
     return 3, level or "Students"
 
 
+def student_period(row: dict) -> str:
+    period = get(row, "period")
+    if not period:
+        period = get(row, "year")
+        if period and not boolean(row.get("completed", "")):
+            period += " - present"
+    period = re.sub(r"\s*(?:--?|[–—])\s*", "–", period)
+    return re.sub(r"\bpresent\b", "present", period, flags=re.I)
+
+
+def student_sort_key(row: dict) -> tuple[bool, int, int, str]:
+    completed = boolean(row.get("completed", ""))
+    years = [int(year) for year in re.findall(r"\b\d{4}\b", student_period(row))]
+    start = years[0] if years else 0
+    latest = years[-1] if completed and years else start
+    return completed, -latest, -start, get(row, "name").casefold()
+
+
 def render_students(rows: list[dict]) -> str:
     groups = {False: defaultdict(list), True: defaultdict(list)}
-    for row in sorted(rows, key=lambda r: (-number(get(r, "year")), get(r, "name"))):
+    for row in sorted(rows, key=student_sort_key):
         alumni = boolean(row.get("completed", ""))
         degree = student_group(get(row, "level"))
         name = link(get(row, "name"), get(row, "profile_url"))
+        period = student_period(row)
+        period_html = f' <span class="person-period">({h(period)})</span>' if period else ""
         award = get(row, "award")
         award_html = ""
         if award:
             award_text = link(award, get(row, "award_url")) if get(row, "award_url") else h(award)
             award_html = f'<span class="person-award">★ {award_text}</span>'
         groups[alumni][degree].append(
-            f'<article class="sheet-card"><div class="person-name">{name}</div>{award_html}</article>'
+            f'<article class="sheet-card"><div class="person-name">{name}{period_html}</div>{award_html}</article>'
         )
 
     output = []
@@ -609,6 +629,8 @@ def prepare(root: Path, fixtures: Path | None = None) -> None:
         report["counts"][name] = len(rows)
         label_key = {"news": "description", "students": "name", "software": "name", "teaching": "course"}.get(name, "title")
         report["labels"][name] = [get(r, label_key) for r in rows]
+        if name == "students":
+            report["student_periods"] = {get(r, "name"): student_period(r) for r in rows}
         updates = {target: RENDERERS[name](rows)}
         if name == "news":
             updates.update({
