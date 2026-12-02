@@ -12,9 +12,17 @@ No additional token is required. The workflow uses the repository's automaticall
 
 ## Schedule
 
-`17 13 1 * *` starts a build at **13:17 UTC on the first day of every month**: 09:17 in Montréal during daylight saving time, 08:17 during standard time. Publication follows the successful build and tests; GitHub schedules are best-effort, not exact-time delivery guarantees.
+The workflow publishes at the beginning of every month, with independent fallback runs if GitHub drops an event or a temporary outage blocks a build:
 
-There is deliberately **no push-to-production trigger**. Source changes wait for the next monthly build unless the owner manually runs the workflow. Pull requests run the build and checks but can never deploy. A manual run with `publish` unchecked is a dry run.
+| Run | UTC | Montréal (standard / daylight time) |
+| --- | --- | --- |
+| Primary: 1st of every month | 13:17 | 08:17 / 09:17 |
+| Same-day fallback: 1st | 19:43 | 14:43 / 15:43 |
+| Next-day fallback: 2nd | 15:43 | 10:43 / 11:43 |
+
+All three runs rebuild, validate, and publish, even if an earlier run succeeded. Publication follows the successful build and tests; GitHub schedules are best-effort, not exact-time delivery guarantees.
+
+Changes to the publication workflow on `master` also trigger a validated deployment, so a merged workflow fix takes effect immediately. Other source changes wait for the next monthly build unless the owner manually runs the workflow. Pull requests run the build and checks but can never deploy. A manual run with `publish` unchecked is a dry run.
 
 GitHub can disable scheduled workflows in a public repository after 60 days without repository activity. Spreadsheet edits are not repository activity. If disabled, re-enable this workflow from Actions. This workflow does not create artificial keep-alive commits.
 
@@ -48,6 +56,8 @@ Validation checks URL syntax and the preserved homepage links, not the continued
 
 Each successful build records counts and a timestamp in `/website-build.json`. Raw spreadsheet CSVs, internal tracker fields, build scripts, and the full validation report are not placed on the public website. The workflow retains a separate validation artifact with reports and desktop/mobile screenshots for 35 days, and its deployable site artifact for 7 days.
 
+Both artifact names include the workflow run ID and build attempt number. Rebuilding the same run therefore cannot create another archive with the same name. The build passes its exact Pages artifact name to the deployment job as a job output. A deploy-only retry reuses that output from the successful build, rather than looking for an archive from the new deployment attempt.
+
 ## Tests and debugging
 
 ```sh
@@ -62,4 +72,6 @@ python _automation/browser_check.py
 
 Run `prepare` only in a disposable checkout: it intentionally changes local page files for compilation. GitHub Actions provides that disposable checkout automatically.
 
-If a scheduled run fails, inspect its first failing step and validation artifact. Fix the source/Sheet and manually run again. Do not bypass validation to force publication. Source changes can be reverted with an ordinary Git revert; restoring old source alone does not restore previous Sheet values, which have their own Google Sheets version history.
+If a scheduled run fails, inspect its first failing step and validation artifact. A transient deployment failure can be retried with **Re-run failed jobs** while its tested artifact is retained. After seven days, start a new run to rebuild an unexpired artifact. **Re-run all jobs** is also safe: it builds and deploys a uniquely named new artifact. Runs created before this fix still use their original workflow; start a new run instead of retrying an old run with duplicate archives.
+
+If source/Sheet data needs fixing, fix it and start a new run. Do not bypass validation to force publication. Source changes can be reverted with an ordinary Git revert; restoring old source alone does not restore previous Sheet values, which have their own Google Sheets version history.

@@ -2,10 +2,11 @@ name: Monthly website publication
 
 on:
   schedule:
-    # Publish on the 1st. Retry on the 2nd in case GitHub drops the first
-    # scheduled event or a temporary upstream outage blocks the build.
-    # Both runs use the same full validation and artifact-only deploy path.
+    # Publish on the 1st, with a same-day and next-day fallback in case GitHub
+    # drops a scheduled event or a temporary upstream outage blocks a build.
+    # Every run uses the same full validation and artifact-only deploy path.
     - cron: '17 13 1 * *'
+    - cron: '43 19 1 * *'
     - cron: '43 15 2 * *'
   push:
     branches: [master]
@@ -35,7 +36,14 @@ jobs:
     name: Build and validate complete static website
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      pages_artifact_name: ${{ steps.artifact.outputs.pages_name }}
     steps:
+      - name: Identify this build's artifact
+        id: artifact
+        shell: bash
+        run: echo "pages_name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
       - name: Check out website sources
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -94,7 +102,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: website-validation-${{ github.run_id }}
+          name: website-validation-${{ github.run_id }}-${{ github.run_attempt }}
           path: _automation-output/
           if-no-files-found: ignore
           retention-days: 35
@@ -102,6 +110,7 @@ jobs:
       - name: Upload validated website
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
+          name: ${{ steps.artifact.outputs.pages_name }}
           path: _site/
           retention-days: 7
 
@@ -136,3 +145,7 @@ jobs:
       - name: Deploy only the tested artifact
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        with:
+          # A deploy-only retry reuses the successful build's output, even
+          # though github.run_attempt has advanced in this deployment job.
+          artifact_name: ${{ needs.build.outputs.pages_artifact_name }}
