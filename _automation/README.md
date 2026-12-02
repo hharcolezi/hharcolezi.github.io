@@ -62,6 +62,12 @@ Both artifact names include the workflow run ID and build attempt number. Rebuil
 
 ## Tests and debugging
 
+GitHub's `ubuntu-24.04` runner supplies the system libraries for Chromium. CI
+downloads the browser matching the pinned Playwright version without running
+`apt` inside the bounded retry. This avoids a timed-out dependency installer
+leaving a package-manager lock behind. The full browser suite still must pass
+before deployment; a runner missing a required library will fail validation.
+
 ```sh
 python -m pip install -r _automation/requirements.txt
 python -m unittest discover -s _automation -p 'test_*.py' -v

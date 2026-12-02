@@ -86,7 +86,10 @@ jobs:
           set -euo pipefail
           for attempt in 1 2; do
             echo "Playwright browser install attempt ${attempt}/2"
-            if timeout -k 10s 300s python -m playwright install --with-deps chromium; then
+            # ubuntu-24.04 already provides Chromium's system libraries.
+            # Keep apt out of this retry: a timed-out sudo apt-get can outlive
+            # the installer and leave the next attempt blocked on its lock.
+            if timeout -k 10s 300s python -m playwright install chromium; then
               exit 0
             fi
             if [ "${attempt}" -lt 2 ]; then
