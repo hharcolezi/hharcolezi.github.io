@@ -13,6 +13,7 @@ on:
     paths:
       - '.github/workflows/monthly-website.yml'
       - 'sitemap.xml'
+      - 'files/HHA_CV.pdf'
   workflow_dispatch:
     inputs:
       publish:
