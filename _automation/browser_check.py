@@ -98,9 +98,9 @@ try:
                         assert page.locator('details.news-more .news-more__items .news-item').count() == REPORT['counts']['news'] - 5
                 if path == '/students/':
                     assert page.locator('#students-list .person-period').count() == REPORT['counts']['students'], 'Student years are missing'
-                    for name, period in REPORT['student_periods'].items():
-                        assert period, f'{name}: supervision period is missing from the source'
-                        person = page.locator('#students-list .person-name').filter(has_text=name)
+                    for student_name, period in REPORT['student_periods'].items():
+                        assert period, f'{student_name}: supervision period is missing from the source'
+                        person = page.locator('#students-list .person-name').filter(has_text=student_name)
                         expect(person.locator('.person-period')).to_have_text(f'({period})')
                 if path == '/teaching/':
                     teaching_text = page.locator('#teaching-list').inner_text()
