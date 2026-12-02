@@ -101,6 +101,35 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn('Topic:', markup)
         self.assertNotIn('Co-supervised', markup)
 
+    def test_students_show_periods_and_keep_profile_and_award_links(self):
+        rows = [
+            dict(name='Antônio', level='MSc', completed='FALSE', period='2026 - Present', year='2026', profile_url='https://example.org/profile'),
+            dict(name='Karima', level='PhD', completed='TRUE', period='2022 -- 2024', year='2022'),
+            dict(name='Annika', level='MEng', completed='TRUE', period='2025', award='Excellence', award_url='https://example.org/award'),
+        ]
+        soup = BeautifulSoup(s.render_students(rows), 'html.parser')
+        periods = {}
+        for card in soup.select('.sheet-card'):
+            name = next(card.select_one('.person-name').stripped_strings)
+            periods[name] = card.select_one('.person-period').get_text()
+        self.assertEqual(periods, {'Antônio': '(2026–present)', 'Karima': '(2022–2024)', 'Annika': '(2025)'})
+        self.assertEqual(soup.select_one('.person-name a')['href'], 'https://example.org/profile')
+        self.assertEqual(soup.select_one('.person-award a')['href'], 'https://example.org/award')
+        self.assertEqual(s.student_period(dict(year='2024', completed='FALSE')), '2024–present')
+        self.assertEqual(s.student_period(dict(year='2024', completed='TRUE')), '2024')
+
+    def test_students_sort_by_status_and_start_or_completion_year_not_sheet_order(self):
+        rows = [
+            dict(name='Old graduate', level='MSc', completed='TRUE', period='2025', year='2025'),
+            dict(name='Earlier current', level='MSc', completed='FALSE', period='2024 - Present', year='2024'),
+            dict(name='Recent graduate', level='MSc', completed='TRUE', period='2022 - 2026', year='2022'),
+            dict(name='Antônio', level='MSc', completed='FALSE', period='2026 - Present', year='2026'),
+        ]
+        for source in (rows, list(reversed(rows))):
+            soup = BeautifulSoup(s.render_students(source), 'html.parser')
+            names = [str(person.contents[0]).strip() for person in soup.select('.person-name')]
+            self.assertEqual(names, ['Antônio', 'Earlier current', 'Recent graduate', 'Old graduate'])
+
     def test_teaching_only_principal_instructors_and_simple_level(self):
         rows = [
             dict(course='Graduate Privacy', year='2027', role='Principal Instructor', program='M.Sc. Computer Science', institution='ÉTS', period='Winter 2027'),

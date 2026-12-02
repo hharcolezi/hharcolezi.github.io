@@ -41,7 +41,7 @@ The published pages contain the finished content, including News and Publication
 - Homepage prose is joined from the exact `homepage` text/link fragments, including meaningful spaces. It is not summarized or inferred from CV metadata.
 - Institution links remain clickable in the biography/background. The position headline remains plain text, per the owner's preference.
 - Projects respect the live `grants.in_website` checkbox. Neither aggregate funding totals nor individual amounts are displayed.
-- PhD alumni precede master's and bachelor's alumni. Degree and completion status come from `HQPs`.
+- Students display the supervision `period` from `HQPs` next to each name (or the year if no period is supplied). Current students precede alumni, and PhD students precede master's and bachelor's students within each section. Within each degree, current students use descending start year and alumni descending completion year, then start year and name. Awards and profile links are retained.
 - Software contains only `Libraries & Tools` and `Datasets`, respects `in_website` and `sort_order`, and does not resurrect deleted rows.
 - Talks and Academic do not reappear in the main menu or as their former page routes.
 - CV generation and the website's existing PDF CV download are unchanged. This workflow does not compile or refresh that PDF.

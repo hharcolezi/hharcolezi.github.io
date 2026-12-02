@@ -364,6 +364,12 @@
   color: var(--soft-link);
 }
 
+.person-period {
+  color: var(--soft-muted);
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
 .person-award {
   color: #9a6b00;
   font-size: .75rem;
