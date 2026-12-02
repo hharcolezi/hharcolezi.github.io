@@ -58,6 +58,29 @@ class BuildTests(unittest.TestCase):
         with self.assertRaises(s.InvalidData):
             s.render_home(rows + [rows[0]])
 
+    def test_own_site_https_keeps_document_query_and_fragment(self):
+        self.assertEqual(
+            s.safe_url('http://hharcolezi.github.io/files/Slides.pdf?download=1#page=2'),
+            'https://hharcolezi.github.io/files/Slides.pdf?download=1#page=2',
+        )
+        for url in ('http://example.org/paper.pdf',
+                    'http://hharcolezi.github.io.example.org/paper.pdf',
+                    'http://hharcolezi.github.io:8080/paper.pdf'):
+            self.assertEqual(s.safe_url(url), url)
+
+    def test_publication_document_buttons_use_https(self):
+        rows = [dict(title='Paper', year='2026', category='conference',
+                     pdf='http://hharcolezi.github.io/files/paper.pdf',
+                     slides='http://hharcolezi.github.io/files/slides.pdf',
+                     poster='http://hharcolezi.github.io/files/poster.pdf')]
+        soup = BeautifulSoup(s.render_publications(rows), 'html.parser')
+        links = soup.select('.pub-links a')
+        self.assertEqual([a.get_text(strip=True) for a in links], ['PDF', 'Slides', 'Poster'])
+        self.assertEqual([a['href'] for a in links], [
+            f'https://hharcolezi.github.io/files/{name}.pdf'
+            for name in ('paper', 'slides', 'poster')
+        ])
+
     def test_homepage_missing_section_rejected(self):
         with self.assertRaises(s.InvalidData):
             s.render_home([])

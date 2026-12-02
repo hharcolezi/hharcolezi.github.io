@@ -12,6 +12,7 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/monthly-website.yml'
+      - 'sitemap.xml'
   workflow_dispatch:
     inputs:
       publish:
