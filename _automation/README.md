@@ -22,7 +22,7 @@ The workflow publishes at the beginning of every month, with independent fallbac
 
 All three runs rebuild, validate, and publish, even if an earlier run succeeded. Publication follows the successful build and tests; GitHub schedules are best-effort, not exact-time delivery guarantees.
 
-Changes to the publication workflow on `master` also trigger a validated deployment, so a merged workflow fix takes effect immediately. Other source changes wait for the next monthly build unless the owner manually runs the workflow. Pull requests run the build and checks but can never deploy. A manual run with `publish` unchecked is a dry run.
+Changes to the publication workflow or `sitemap.xml` on `master` also trigger a validated deployment, so merged workflow and sitemap fixes take effect immediately. Other source changes wait for the next monthly build unless the owner manually runs the workflow. Pull requests run the build and checks but can never deploy. A manual run with `publish` unchecked is a dry run.
 
 GitHub can disable scheduled workflows in a public repository after 60 days without repository activity. Spreadsheet edits are not repository activity. If disabled, re-enable this workflow from Actions. This workflow does not create artificial keep-alive commits.
 
@@ -53,6 +53,8 @@ The workflow refuses to publish on a failed download, HTML/login response, malfo
 All source sections are prepared before writing any of them. All publication jobs depend on successful generation, Jekyll compilation, content checks, and browser tests. A failed build does not upload a replacement for deployment, so the previous live site remains in place. A deliberately emptied public section needs a reviewed code/configuration change instead of silently replacing a working page with nothing.
 
 Validation checks URL syntax and the preserved homepage links, not the continued availability of every external university, publication, or software server.
+
+The sitemap lists the six main pages and five public PDFs identified in Search Console: the CV, PhD defense slides, bachelor thesis, AAAI 2026 poster, and ECAI 2025 poster. Validation requires each listed PDF to exist in the finished site. Links to this site's standard HTTP origin are rendered directly as HTTPS; external URLs remain unchanged. Sitemap inclusion is a discovery and canonical hint, not a guarantee that Google will index a document. For the CV's duplicate status, inspect Google's selected canonical before changing redirects or removing copies.
 
 Each successful build records counts and a timestamp in `/website-build.json`. Raw spreadsheet CSVs, internal tracker fields, build scripts, and the full validation report are not placed on the public website. The workflow retains a separate validation artifact with reports and desktop/mobile screenshots for 35 days, and its deployable site artifact for 7 days.
 

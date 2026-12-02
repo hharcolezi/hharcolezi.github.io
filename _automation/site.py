@@ -50,6 +50,13 @@ INDEXABLE_URLS = {
     "https://hharcolezi.github.io/students/",
     "https://hharcolezi.github.io/teaching/",
     "https://hharcolezi.github.io/software/",
+    # Public documents reported as excluded in Search Console. Listing them
+    # supplies a discovery/canonical hint; it does not guarantee indexing.
+    "https://hharcolezi.github.io/files/HHA_CV.pdf",
+    "https://hharcolezi.github.io/files/2022_HHA_Thesis_UBFC_Presentation.pdf",
+    "https://hharcolezi.github.io/files/2017_UNEMAT_Final_Work.pdf",
+    "https://hharcolezi.github.io/files/2026_01_AAAI_Poster_MLE_RR.pdf",
+    "https://hharcolezi.github.io/files/2025_10_ECAI_Anonymity_Fairness_Poster.pdf",
 }
 OBSOLETE_OUTPUTS = [
     "markdown/index.html",
@@ -115,6 +122,10 @@ def safe_url(value: str) -> str:
     if (parsed.scheme not in {"https", "http"} or not parsed.hostname
             or parsed.username or parsed.password or re.search(r"[\x00-\x20]", value)):
         raise InvalidData("A website link must be an absolute HTTP(S) URL without credentials.")
+    # The site's legacy HTTP links redirect to HTTPS. Publish the preferred
+    # URL directly, without changing external hosts or nonstandard ports.
+    if parsed.scheme == "http" and parsed.netloc.lower() == "hharcolezi.github.io":
+        return parsed._replace(scheme="https").geturl()
     return value
 
 
@@ -642,7 +653,8 @@ def verify(site: Path, report_path: Path) -> None:
             if any(t in str(script) for t in ("google-sheet-utils", "HHASheets", "CSV_URL", SHEET_ID, "/gviz/tq")):
                 raise InvalidData(f"{filename}: browser-time Sheet code is still present.")
         for anchor in root.select("a[href]"):
-            safe_url(anchor["href"])
+            if safe_url(anchor["href"]) != anchor["href"]:
+                raise InvalidData(f"{filename}: an internal link still uses a non-canonical URL.")
     home = BeautifulSoup((site / "index.html").read_text(encoding="utf-8"), "html.parser")
     home_bindings = {
         "about": "profile-about",
@@ -691,6 +703,10 @@ def verify(site: Path, report_path: Path) -> None:
             "sitemap.xml differs from the intended canonical public pages: "
             f"expected {sorted(INDEXABLE_URLS)}, found {sorted(sitemap_urls)}"
         )
+    for url in sitemap_urls:
+        path = urlsplit(url).path
+        if path.endswith(".pdf") and not (site / path.lstrip("/")).is_file():
+            raise InvalidData(f"Sitemap references a missing public PDF: {path}.")
 
     robots_path = site / "robots.txt"
     if not robots_path.is_file():
